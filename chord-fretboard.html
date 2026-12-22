@@ -37,6 +37,19 @@
 #board.cagedView .note{z-index:3;box-shadow:0 0 0 1px #05080c}
 #board.cagedView .string{z-index:4}
 
+#modalToggle[aria-pressed=true]{background:#285340;border-color:white}
+#boxButtons[hidden]{display:none}
+#modalLegend{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;align-items:center}
+#modalLegend:empty{display:none}
+#modalLegend span{background:#121820;padding:5px 10px;border:1px solid var(--ring,#475263);border-radius:8px;font-size:14px}
+#modalLegend .hint{width:100%;margin:2px 0}
+.tonic{--ring:#ffdc38}.feature{--ring:#ff75d3}
+#board td.modal{background:#142c39}
+#board td.modal.tonic{background:#483b13}
+#board td.modal.feature{background:#42243e}
+#board td.modal .note{white-space:nowrap;box-shadow:0 0 0 2px #090e14,0 0 0 4px var(--ring,#8eeaff)}
+#board td.modal .scaleOnly{color:#fff;background:#13202c}
+#board td.modal:before{opacity:.28}
 </style>
 </head>
 <body><main>
@@ -55,10 +68,13 @@
 <div id="cgPanel" hidden><div class="pentRow" id="cgButtons"></div><div class="hint" id="cgHint"></div></div>
 </section>
 <section id="pent">
-<div class="pentRow"><button id="pentToggle" aria-pressed="false">Боксы пентатоники</button><span id="estimate" role="status"></span></div>
+<div class="pentRow"><button id="pentToggle" aria-pressed="false">Боксы пентатоники</button><button id="modalToggle" aria-pressed="false">Гамма · 7 ступеней</button><span id="estimate" role="status"></span></div>
 <div id="pentPanel" hidden>
-<div class="pentRow"><label for="keyChoice">Тональность</label><select id="keyChoice"><option value="auto">Авто</option></select><div id="boxButtons"></div></div>
-<div class="hint">Фон заполняет бокс по каждой струне. Белое кольцо или точка отмечает ноту пентатоники. Два цвета — общая нота соседних боксов. Белая точка — нота гаммы без аккордовой метки. Бокс 1 — первая минорная форма. Для мажора отсчёт идёт от параллельного минора. В Drop D позиции шестой струны сдвинуты на два лада.</div>
+<div class="pentRow"><label for="keyChoice">Тоника</label><select id="keyChoice"><option value="auto">Авто</option></select>
+<label for="scaleMode">Лад</label><select id="scaleMode"><option value="auto">Авто</option></select>
+<button id="resetMode">Сбросить в авто</button><div id="boxButtons"></div></div>
+<div id="modalLegend"></div>
+<div class="hint" id="pentHint">Фон заполняет боксФон заполняет бокс по каждой струне. Белое кольцо или точка отмечает ноту пентатоники. Два цвета — общая нота соседних боксов. Белая точка — нота гаммы без аккордовой метки. Бокс 1 — первая минорная форма. Для мажора отсчёт идёт от параллельного минора. В Drop D позиции шестой струны сдвинуты на два лада.</div>
 </div></section>
 <div class="board"><div id="neck"><table id="board" aria-label="Гриф гитары"></table><svg id="outlines" aria-hidden="true"></svg></div></div>
 <div class="hint">Нажми на аккорд, чтобы увидеть только его ноты. «Все» — наложить все аккорды на один гриф. Разноцветная нота принадлежит нескольким аккордам. Верхняя строка — тонкая 1-я струна. Ступени считаются от основного тона аккорда. Например, Am — I, ♭III, V. В режиме «Все» ступени идут слева направо по цветам аккордов.</div>
@@ -104,12 +120,12 @@ function degree(c,n){
 function parse(token){
  const c=customChord(token);
  if(c)return {label:token,key:token,root:c.root,custom:c.tones,tones:c.tones.map(t=>t.pc)};
- const m=token.match(/^([A-GHa-gh])([#♯b♭]?)([^/]*)(?:\/([A-GHa-gh])([#♯b♭]?))?$/);if(!m||!Object.hasOwn(qualities,m[3]))return null;const root=pitch(m[1],m[2]);const tones=qualities[m[3]].map(i=>mod(root+i));if(m[4]){const bass=pitch(m[4],m[5]);if(!tones.includes(bass))tones.push(bass)}return {label:m[1].toUpperCase()+m[2]+m[3]+(m[4]?'/'+m[4].toUpperCase()+m[5]:''),tones,root,quality:m[3],key:root+':'+[...tones].sort((a,b)=>a-b).join(',')}}
+ const m=token.match(/^([A-GHa-gh])([#♯b♭]?)([^/]*)(?:\/([A-GHa-gh])([#♯b♭]?))?$/);if(!m||!Object.hasOwn(qualities,m[3]))return null;const root=pitch(m[1],m[2]);const tones=qualities[m[3]].map(i=>mod(root+i));if(m[4]){const bass=pitch(m[4],m[5]);if(!tones.includes(bass))tones.push(bass)}return {label:m[1].toUpperCase()+m[2]+m[3]+(m[4]?'/'+m[4].toUpperCase()+m[5]:''),tones,root,bass:m[4]?pitch(m[4],m[5]):root,quality:m[3],key:root+':'+[...tones].sort((a,b)=>a-b).join(',')}}
 const palette=["#ffda24","#25e5ff","#ff639e","#84ff47","#b390ff","#ff9233","#24ffb7","#ff95ef"];
 const color=i=>palette[i]||'hsl('+Math.round(i*137.508%360)+' 100% 72%)';
 let selected=null, chords=[], sequence=[];
 function el(tag,cl,content){const e=document.createElement(tag);if(cl)e.className=cl;if(content!==undefined)e.textContent=content;return e}
-function update(){const unique=new Map(),bad=[];sequence=[];for(const token of $('chords').value.trim().split(/[\s,;|]+/).filter(Boolean)){const c=parse(token);if(!c){bad.push(token);continue}if(!unique.has(c.key)){c.color=color(unique.size);unique.set(c.key,c)}sequence.push({...unique.get(c.key),label:c.label})}chords=[...unique.values()];if(!chords.some(c=>c.key===selected))selected=null;$('error').textContent=bad.length?'Не распознаны: '+bad.join(', '):'';render()}
+function update(){const unique=new Map(),bad=[];sequence=[];for(const token of $('chords').value.trim().split(/[\s,;|]+/).filter(Boolean)){const c=parse(token);if(!c){bad.push(token);continue}if(!unique.has(c.key)){c.color=color(unique.size);unique.set(c.key,c)}sequence.push({...c,color:unique.get(c.key).color})}chords=[...unique.values()];if(!chords.some(c=>c.key===selected))selected=null;$('error').textContent=bad.length?'Не распознаны: '+bad.join(', '):'';render()}
 function choose(key){selected=selected===key?null:key;render()}
 function caption(name,degree){
  const mode=$('mode').value;
@@ -119,24 +135,64 @@ $('mode').addEventListener('change',render);
 
 const boxColors=['#ed5049','#15a985','#3977eb','#be50d9','#e79e14'];
 let pentOn=false,boxNumber=0;
-const keys=Array.from({length:24},(_,i)=>{
- const root=i%12,minor=i>=12;
- const scale=(minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]).map(x=>mod(root+x));
- return {root,minor,scale,label:names[root]+(minor?' минор':' мажор')};
-});
-function inferKeys(seq){
- if(!seq.length)return [];
- return keys.map(k=>{
-  let score=0;
+let fullScale=false;
+const modes=[
+ ['Ионийский (мажор)',[0,2,4,5,7,9,11],[3,6]],
+ ['Дорийский',[0,2,3,5,7,9,10],[5]],
+ ['Фригийский',[0,1,3,5,7,8,10],[1]],
+ ['Лидийский',[0,2,4,6,7,9,11],[3]],
+ ['Миксолидийский',[0,2,4,5,7,9,10],[6]],
+ ['Эолийский (минор)',[0,2,3,5,7,8,10],[1,5]],
+ ['Локрийский',[0,1,3,5,6,8,10],[1,4]]
+];
+const natural=[0,2,4,5,7,9,11],letters='CDEFGAB';
+function spelling(scale){
+ const choices=[];
+ for(let i=0;i<7;i++){
+  const shifts=scale.map((pc,j)=>mod(pc-natural[(i+j)%7]+6)-6);
+  choices.push({cost:shifts.reduce((v,n)=>v+n*n,0),labels:shifts.map((a,j)=>letters[(i+j)%7]+(a<0?'♭':'♯').repeat(Math.abs(a)))});
+ }
+ return choices.sort((a,b)=>a.cost-b.cost)[0].labels;
+}
+const keys=modes.flatMap(([label,steps,features],mode)=>names.map((_,root)=>{
+ const scale=steps.map(n=>mod(root+n)),labels=spelling(scale);
+ const degrees=steps.map((v,i)=>(v<natural[i]?'♭':v>natural[i]?'♯':'')+['I','II','III','IV','V','VI','VII'][i]);
+ return {mode,root,minor:steps[2]===3,scale,labels,degrees,features,label:labels[0]+' '+label.toLowerCase()};
+}));
+function inferKeys(seq,root='auto',mode='auto'){
+ return keys.filter(k=>(root==='auto'||k.root===Number(root))&&(mode==='auto'||k.mode===Number(mode))).map(k=>{
+  let score=[0,5].includes(k.mode) ? 0.45 : 0;
   seq.forEach((c,i)=>{
    score+=c.tones.reduce((v,n)=>v+(k.scale.includes(n)?1:-3),0);
-   if(c.root===k.root && c.tones.includes(mod(k.root+(k.minor?3:4)))){
+   if((c.bass??c.root)===k.root)score+=1.2;
+   if(c.root===k.root){
     score+=1+(i===0?2:0)+(i===seq.length-1?1.5:0);
-    if(i && seq[i-1].root===mod(k.root+7))score+=2;
+    if(i&&seq[i-1].root===mod(k.root+7))score+=2;
    }
   });
   return {k,score};
  }).sort((a,b)=>b.score-a.score);
+}
+function pentKey(k){
+ // Use the relative major pentatonic for Locrian, which has no perfect fifth.
+ const root=k.mode===6?mod(k.root+1):k.root;
+ return keys.find(x=>x.root===root&&x.mode===(k.minor&&k.mode!==6?5:0));
+}
+function role(k,i){return i===0?'tonic':k.features.includes(i)?'feature':''}
+function paintMode(td,k,n,marked){
+ const i=k.scale.indexOf(n);if(i<0){
+  if(marked){
+   const marker=td.firstElementChild;marker.className='note';marker.textContent=names[n];marker.title+=' · вне гаммы';
+  }
+  return;
+ }
+ td.className='modal '+role(k,i);
+ td.title=k.labels[i]+' · '+k.degrees[i]+' · '+k.label;
+ const label=caption(k.labels[i],k.degrees[i]);
+ if(marked){
+  const n=td.firstElementChild;
+  n.className='note';n.textContent=label;n.title=td.title+' · '+n.title;
+ }else td.append(el('span','note scaleOnly',label));
 }
 function boxMap(key,tuning,which){
  const minorRoot=mod(key.root-(key.minor?0:3));
@@ -163,7 +219,9 @@ function boxMap(key,tuning,which){
 }
 function prepareBoxes(tuning){
  $('pentPanel').hidden=!pentOn;
- $('pentToggle').setAttribute('aria-pressed',String(pentOn));
+ $('pentToggle').setAttribute('aria-pressed',String(pentOn&&!fullScale));
+ $('modalToggle').setAttribute('aria-pressed',String(pentOn&&fullScale));
+ $('modalLegend').replaceChildren();$('boxButtons').hidden=fullScale;$('pentHint').hidden=fullScale;
  const status=$('estimate');status.textContent='';
  if(!pentOn)return null;
  const buttons=$('boxButtons');buttons.replaceChildren();
@@ -173,17 +231,22 @@ function prepareBoxes(tuning){
   btn.setAttribute('aria-pressed',String(boxNumber===b));
   btn.onclick=()=>{boxNumber=b;render()};buttons.append(btn);
  }
- const choice=$('keyChoice').value;
- let key;
- if(choice==='auto'){
-  const ranked=inferKeys(sequence);
-  if(!ranked.length){status.textContent='Введи аккорды или выбери тональность вручную.';return null}
-  key=ranked[0].k;
-  status.textContent='Предположительно '+key.label+(ranked[0].score-ranked[1].score<=4?' · возможен также '+ranked[1].k.label:'');
- }else{key=keys[Number(choice)];status.textContent=key.label}
- const notes=(key.minor?[0,3,5,7,10]:[0,2,4,7,9]).map(n=>names[mod(key.root+n)]);
- status.textContent+=' · '+notes.join(' ')+(key.minor?'':' · Бокс 1 от '+names[mod(key.root-3)]);
- return boxMap(key,tuning,boxNumber);
+ const choice=$('keyChoice').value,mode=$('scaleMode').value;
+ const auto=choice==='auto'||mode==='auto';
+ if(!sequence.length&&auto){status.textContent='Введи аккорды или выбери тонику и лад вручную.';return null}
+ const ranked=inferKeys(sequence,choice,mode),key=ranked[0].k;
+ const alt=ranked.find(({k})=>k.root!==key.root&&[0,5].includes(k.mode)&&k.scale.every(n=>key.scale.includes(n)))||ranked[1];
+ status.textContent=(auto?'Предположительно ':'')+key.label;
+ if(auto&&alt)status.textContent+=' · другой вариант: '+alt.k.label;
+ if(fullScale){
+  const legend=$('modalLegend');
+  key.labels.forEach((label,i)=>legend.append(el('span',role(key,i),key.degrees[i]+' · '+label)));
+  legend.append(el('div','hint','Жёлтый контур — тоника. Розовый — характерные ступени. Голубой — остальные ноты лада. Заливка кружков обозначает аккорды. На грифе ступени считаются от тоники лада. Ступени аккорда видны при наведении. Ноты вне гаммы остаются без цветного контура.'));
+  return {key};
+ }
+ const pent=pentKey(key),tones=pent.labels.filter((_,i)=>!(pent.minor?[1,5]:[3,6]).includes(i));
+ status.textContent+=' · Пентатоника: '+tones.join(' ')+' · Бокс 1 от '+pent.labels[pent.minor?0:5];
+ return boxMap(pent,tuning,boxNumber);
 }
 function paintBox(td,boxes,note,marked){
  if(!boxes.length)return;
@@ -194,10 +257,17 @@ function paintBox(td,boxes,note,marked){
  if(boxes.isTone)td.className+=' scaleTone';
  if(boxes.isTone&&!marked)td.append(el('span','scaleDot'));
 }
-keys.forEach((k,i)=>{const o=el('option','',k.label);o.value=String(i);$('keyChoice').append(o)});
-$('pentToggle').onclick=()=>{pentOn=!pentOn;if(pentOn)cgOn=false;render()};
-$('keyChoice').onchange=render;
-
+function option(id,label,i){const o=el('option','',label);o.value=String(i);$(id).append(o)}
+names.forEach((n,i)=>option('keyChoice',['C','C♯ / D♭','D','D♯ / E♭','E','F','F♯ / G♭','G','G♯ / A♭','A','A♯ / B♭','B'][i],i));
+modes.forEach(([label],i)=>option('scaleMode',label,i));
+function changeOverlay(full){
+ pentOn=!pentOn||fullScale!==full;fullScale=full;
+ if(pentOn)cgOn=false;render();
+}
+$('pentToggle').onclick=()=>changeOverlay(false);
+$('modalToggle').onclick=()=>changeOverlay(true);
+$('keyChoice').onchange=$('scaleMode').onchange=render;
+$('resetMode').onclick=()=>{$('keyChoice').value=$('scaleMode').value='auto';render()};
 let cgOn=false,cgForm=-1;
 const forms=[
  ['C',0,[-1,3,2,0,1,0],[-1,3,1,0,1,3]],
@@ -330,7 +400,7 @@ function render(){
 
   n.title+=' · CAGED '+tags.map(j=>forms[j][0]).join('/');
  }
- }if(boxes)paintBox(td,boxes[i][f%12],note,hits.length);tr.append(td)}body.append(tr)});table.append(body);
+ }if(boxes?.key)paintMode(td,boxes.key,note,hits.length);else if(boxes)paintBox(td,boxes[i][f%12],note,hits.length);tr.append(td)}body.append(tr)});table.append(body);
  const foot=el('tfoot'),fr=el('tr');fr.append(el('th','string'));for(let f=0;f<=limit;f++)fr.append(el('th','marker',f>0&&f%12===0?'••':[3,5,7,9].includes(f%12)?'•':''));foot.append(fr);table.append(foot);
  currentOutlines=cg?cg.outlines:[];drawOutlines();
 }

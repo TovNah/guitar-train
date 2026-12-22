@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Подбор на слух · Guitar Train</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101419;color:#f2f6fd;font:16px/1.5 system-ui,sans-serif;color-scheme:dark}main{width:min(920px,94%);margin:38px auto}h1{font-size:clamp(28px,5vw,42px);letter-spacing:-.04em;margin:4px 0}small,a{color:#59e2d4}small{font-weight:750;letter-spacing:.15em}p{color:#b4c1d2;margin:6px 0 16px}section,details{background:#1a212b;border:1px solid #354151;border-radius:16px;padding:clamp(14px,3vw,26px);margin:16px 0}.row,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}nav{margin-top:24px}button,select{border:1px solid #49566a;background:#232e3b;border-radius:10px;color:inherit;padding:11px 15px;font:inherit;cursor:pointer}button:hover,select:hover{border-color:#6debd4}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #ffe471}button:disabled{opacity:.5;cursor:default}nav button{flex:1;min-width:85px;padding:10px 6px}button[aria-pressed=true],#play{background:#64ebd2;border-color:#64ebd2;color:#09221e;font-weight:700}#modeInfo{margin:12px 0}.spread{justify-content:space-between}#steps{display:flex;gap:clamp(4px,1vw,12px);margin:24px 0}.step{flex:1;text-align:center;padding:18px 0;border-radius:12px;background:#11171f;border:1px solid #3b4656;color:#9eafc3;font-size:clamp(17px,4vw,27px);font-weight:700}.step small{display:block;color:inherit;font-size:12px;margin-bottom:8px}.step.now{border-color:#fada58;color:#fada58}.step.good{background:#143932;color:#7bf4cc;border-color:#399e8a}.step.bad{color:#ff9799;border-color:#ff797f}.step.reveal{color:#8edbff}#status{margin-top:18px;font-weight:600;min-height:28px}#heard{font-size:22px;font-variant-numeric:tabular-nums;color:#ffda50}#meter{width:100%;height:6px;border-radius:6px;background:#354151;margin:14px 0;overflow:hidden}#level{height:100%;background:#65ebca;width:0}summary{cursor:pointer;font-weight:600}details p,section p{font-size:14px;margin:12px 0 0}.notes{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.notes button{padding:8px;min-width:52px}.notes .sharp{background:#10151d}footer{display:flex;gap:20px;flex-wrap:wrap;font-size:14px}#score{color:#b6c4d6}label{font-size:14px;color:#c5cfdf}select{margin-left:4px;padding:8px}#next{border-color:#71bba9}
+#steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,54px),1fr))}
+.step{min-width:0;font-size:clamp(16px,2.4vw,22px);padding:12px 0}
+#volume{width:clamp(100px,24vw,210px);accent-color:#64ebd2;vertical-align:middle}
+#volText{display:inline-block;width:48px;text-align:right;font-variant-numeric:tabular-nums;color:#64ebd2}
+.settings{margin-top:14px}
+#intervals{margin:-6px 0 20px;font-size:14px;color:#c2ccda}
+#pairs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#pairs span{background:#101820;border:1px solid #354151;padding:7px 10px;border-radius:8px}
+#pairs b{color:#64ebd2;margin-right:6px}
+</style>
+<main>
+<small>GUITAR TRAIN / 03</small>
+<h1>Подбор на слух</h1>
+<p>Послушай фразу и повтори её на гитаре по одной ноте. Играй в своём темпе.</p>
+<nav aria-label="Сложность"><button aria-pressed="true">Лёгкий</button><button aria-pressed="false">Средний</button><button aria-pressed="false">Сложный</button></nav>
+<p id="modeInfo"></p>
+<section>
+<div class="row spread"><strong id="key"></strong><label>Темп <select id="tempo"><option value="40">40 BPM</option><option value="50" selected>50 BPM</option><option value="60">60 BPM</option><option value="75">75 BPM</option><option value="90">90 BPM</option></select></label></div>
+<div class="row spread settings">
+<label>Нот во фразе <select id="count"></select></label>
+<label for="volume">Громкость <input id="volume" type="range" min="0" max="200" step="1" value="75"> <output id="volText" for="volume">75%</output></label>
+</div>
+<div id="steps"></div>
+<div id="intervals" hidden><strong>Интервалы между нотами</strong><div id="pairs"></div></div>
+<div class="row"><button id="play">▶ Послушать</button><button id="again">Сначала</button><button id="answer">Показать ответ</button><button id="next">Новая фраза →</button></div>
+<div id="status" role="status"></div>
+<div id="score"></div>
+</section>
+<section>
+<div class="row spread"><strong>Гитара · микрофон</strong><output id="heard">—</output></div>
+<div id="meter"><div id="level"></div></div>
+<div class="row"><button id="mic" aria-pressed="false">Включить микрофон</button><label><input id="octave" type="checkbox" checked> Учитывать октаву</label></div>
+<p id="micInfo" role="status">Микрофон выключен. Звук обрабатывается в браузере без записи и отправки. Для точности используй наушники и глуши предыдущую струну.</p>
+</section>
+<details><summary>Ответить без микрофона</summary><p>Выбери ноты в том порядке, в котором они прозвучали. Каждая кнопка озвучивает и проверяет одну ноту.</p><div class="notes" id="keys"></div></details>
+<details><summary>Как проходит проверка</summary><p>При включённом микрофоне проверка начинается после проигрывания. Задержи каждую ноту примерно на треть секунды. Если ошибся, попробуй снова на том же шаге. Корректность ритма не оценивается. Допуск по высоте — 40 центов. Другую струну с той же высотой можно использовать.</p><p>В режиме без учёта октавы подойдёт одноимённая нота в любом регистре. После показа ответа фраза остаётся для разбора. Для нового задания нажми «Новая фраза».</p></details>
+<footer><a href="chord-fretboard.html">Весь гриф</a><a href="chord-notes.html">Одна струна</a></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const names=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const note=n=>names[n%12]+(Math.floor(n/12)-1);
+const freq=n=>440*2**((n-69)/12);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const scales=[[0,2,4,5,7,9,11],[0,2,3,5,7,8,10]];
+function generate(mode,count=3+mode){
+ const minor=pick([0,1]),root=pick([48,50,52,55,57]),span=mode?24:12;
+ const diatonic=Array.from({length:span+1},(_,i)=>root+i).filter(n=>scales[minor].includes((n-root)%12));
+ const pool=mode===2?Array.from({length:25},(_,i)=>root+i):diatonic;
+ const melody=[pick(diatonic.filter(n=>n<=root+5))];
+ const high=mode&&count>1?pick([1,2,3].filter(i=>i<count)):0;
+ for(let i=1;i<count;i++){
+  const candidates=(mode===2&&i===3&&count>4?diatonic:pool).filter(n=>n%12!==melody.at(-1)%12 && (i!==high||n-melody[0]>12) && (mode!==2||i!==Math.min(4,count-1)||!diatonic.includes(n)));
+  if(mode===2&&i===Math.min(4,count-1)){const chromatic=candidates.filter(n=>Math.abs(n-melody.at(-1))===1);if(chromatic.length){melody.push(pick(chromatic));continue}}
+  const nearby=candidates.filter(n=>Math.abs(n-melody.at(-1))<=7);
+  melody.push(pick(nearby.length?nearby:candidates));
+ }
+ return {root,minor,span,melody};
+}
+// Normalized difference pitch estimator for a single sustained string.
+function detect(x,sr){
+ const max=Math.min(Math.ceil(sr/70),Math.floor(x.length/2)),min=Math.max(2,Math.floor(sr/1350));
+ const d=new Float32Array(max+1);
+ let sum=0;
+ for(let t=1;t<=max;t++){
+  let v=0;
+  for(let i=0;i<max;i++){const a=x[i]-x[i+t];v+=a*a}
+  sum+=v;d[t]=sum?v*t/sum:1;
+  if(t>min+1&&d[t-1]<.16&&d[t]>=d[t-1]){
+   const j=t-1,a=d[j-1],b=d[j],c=d[j+1];
+   const offset=(a-c)/(2*(a-2*b+c)||1);
+   return sr/(j+Math.max(-.5,Math.min(.5,offset)));
+  }
+ }
+ return 0;
+}
+let mode=0,task,index=0,errors=0,revealed=false,playing=false,started=false,wrong=false;
+let master;
+let ctx,stream,analyser,source,buffer,frame,timer,voices=[],epoch=0,micEpoch=0;
+let last=null,candidate=null,since=0,quiet=0,ignoreUntil=0;
+function resetDetector(){last=candidate=null;since=quiet=0}
+function status(s){$('status').textContent=s}
+function interval(a,b){
+ const delta=b-a,n=Math.abs(delta);
+ const labels=['прима','малая секунда','большая секунда','малая терция','большая терция','чистая кварта','тритон','чистая квинта','малая секста','большая секста','малая септима','большая септима','октава'];
+ const title=n===24?'две октавы':n>12?'октава + '+labels[n-12]:labels[n];
+ const unit=n===1||n===21?'полутон':(n>=2&&n<=4)||(n>=22&&n<=24)?'полутона':'полутонов';
+ return (delta>0?'↑ ':delta<0?'↓ ':'')+title+' · '+n+' '+unit;
+}
+function drawIntervals(){
+ const visible=revealed?task.melody.length:index;
+ $('intervals').hidden=task.melody.length<2;
+ const pairs=$('pairs');pairs.replaceChildren();
+ if(visible<2){pairs.textContent='Откроются после двух верных нот или показа ответа.';return}
+ for(let i=1;i<visible;i++){
+  const a=task.melody[i-1],b=task.melody[i],pair=document.createElement('span'),label=document.createElement('b');
+  label.textContent=note(a)+' → '+note(b);
+  pair.append(label,interval(a,b));pairs.append(pair);
+ }
+}
+function draw(active=-1){
+ drawIntervals();
+ $('steps').replaceChildren();
+ task.melody.forEach((n,i)=>{
+  const div=document.createElement('div'),num=document.createElement('small');
+  num.textContent=i+1;
+  div.className='step '+(i<index?'good':revealed?'reveal':active===i?'now':!playing&&index===i&&started?(wrong?'bad':'now'):'');
+  div.append(num,i===0||i<index||revealed?note(n):i===active?'♪':'?');$('steps').append(div);
+ });
+ $('score').textContent='Верно '+index+' из '+task.melody.length+' · Ошибок '+errors;
+ $('answer').disabled=revealed||index===task.melody.length;
+ $('play').textContent=playing?'■ Стоп':started||revealed?'▶ Повторить':'▶ Послушать';
+}
+function stopAudio(){
+ epoch++;clearTimeout(timer);
+ for(const v of voices){try{v.stop()}catch{}}
+ voices=[];playing=false;resetDetector();ignoreUntil=performance.now()+350;
+}
+function reset(){
+ stopAudio();index=errors=0;wrong=started=revealed=false;
+ status('Нажми «Послушать», чтобы начать.');draw();
+}
+const counts=[3,4,5];
+function countOptions(){
+ const select=$('count');select.replaceChildren();
+ for(let n=1;n<=12;n++){
+  const opt=document.createElement('option');opt.value=String(n);opt.textContent=n;select.append(opt);
+ }
+ select.value=String(counts[mode]);
+}
+$('count').onchange=()=>{counts[mode]=Number($('count').value);newTask()};
+function newTask(){
+ countOptions();task=generate(mode,counts[mode]);reset();
+ $('modeInfo').textContent=['одна октава · мажор или натуральный минор','две октавы · мажор или натуральный минор','две октавы · хроматические ходы'][mode];
+ $('key').textContent=names[task.root%12]+(task.minor?' минор':' мажор')+' · '+note(task.root)+' – '+note(task.root+task.span);
+ $('keys').replaceChildren();
+ for(let n=task.root;n<=task.root+task.span;n++){
+  const b=document.createElement('button');b.textContent=note(n);if(b.textContent.length>2)b.className='sharp';
+  b.onclick=async()=>{if(playing)return;const id=epoch;try{await audio();if(id!==epoch||playing)return;ignoreUntil=performance.now()+750;sound(n,ctx.currentTime,.43);accept(n)}catch{status('Не удалось включить звук.')}};
+  $('keys').append(b);
+ }
+}
+function volumeGain(){const v=Number($('volume').value);return (Math.min(v,100)/75)**2*Math.max(1,v/100)}
+function updateVolume(){
+ const value=$('volume').value;
+ $('volText').textContent=value+'%';
+ if(master){
+  const now=ctx.currentTime;
+  master.gain.cancelScheduledValues(now);
+  master.gain.setValueAtTime(master.gain.value,now);
+  master.gain.linearRampToValueAtTime(volumeGain(),now+.025);
+ }
+}
+try{
+ const saved=localStorage.getItem('ear-volume');
+ if(saved!==null&&/^([0-9]{1,2}|1[0-9]{2}|200)$/.test(saved))$('volume').value=saved;
+}catch{}
+updateVolume();
+$('volume').oninput=()=>{updateVolume();try{localStorage.setItem('ear-volume',$('volume').value)}catch{}};
+async function audio(){
+ if(!ctx){
+  ctx=new AudioContext();master=ctx.createGain();master.gain.value=volumeGain();const limiter=ctx.createWaveShaper();
+  limiter.curve=Float32Array.from({length:4097},(_,i)=>{
+   const x=i/2048-1,a=Math.abs(x);
+   return a<=.78?x:Math.sign(x)*(.78+.2*Math.tanh((a-.78)/.2));
+  });
+  master.connect(limiter);limiter.connect(ctx.destination);
+ }
+ if(ctx.state!=='running')await ctx.resume()}
+function sound(n,t,len){
+ const g=ctx.createGain();g.connect(master);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.26,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+ for(const [k,vol] of [[1,1],[2,.32],[3,.14],[4,.05]]){
+  const o=ctx.createOscillator(),v=ctx.createGain();o.frequency.value=freq(n)*k;v.gain.value=vol;
+  o.connect(v).connect(g);o.start(t);o.stop(t+len+.01);voices.push(o);
+  o.onended=()=>{o.disconnect();v.disconnect();voices=voices.filter(a=>a!==o)};
+ }
+}
+async function play(){
+ if(playing){stopAudio();draw();status(started?'Продолжай подбор.':'Запусти фразу заново.');return}
+ stopAudio();const id=epoch;playing=true;wrong=false;draw();status('Слушай фразу…');
+ try{await audio()}catch{playing=false;draw();status('Звук недоступен. Проверь настройки браузера.');return}
+ if(id!==epoch)return;
+ let previous=-2;const beat=60/Number($('tempo').value),start=ctx.currentTime+.06;
+ task.melody.forEach((n,i)=>sound(n,start+i*beat,beat*.86));
+ function tick(){
+  if(id!==epoch)return;
+  const i=Math.floor((ctx.currentTime-start)/beat);
+  if(i<task.melody.length){if(previous!==i){draw(i);previous=i}timer=setTimeout(tick,55);return}
+  playing=false;started=true;ignoreUntil=performance.now()+180;resetDetector();draw();
+  status(revealed?'Ответ открыт.':index===task.melody.length?'Фраза подобрана!':stream?'Твой ход. Сыграй ноту № '+(index+1)+'.':'Включи микрофон или выбери ноты ниже.');
+ }
+ tick();
+}
+function accept(n){
+ if(!started||playing||revealed||index>=task.melody.length)return;
+ const expected=task.melody[index];
+ if(n===expected||(!$('octave').checked&&n%12===expected%12)){
+  index++;wrong=false;status(index===task.melody.length?'Фраза подобрана! Можно переходить к следующей.':'Верно! Сыграй ноту № '+(index+1)+'.');
+ }else{
+  errors++;wrong=true;
+  status(note(n)+' · '+(n%12===expected%12?'Попробуй другую октаву.':'Попробуй ещё раз.') );
+ }
+ draw();
+}
+function listen(){
+ let prev=0;
+ function loop(now){
+  if(!stream)return;
+  frame=requestAnimationFrame(loop);if(now-prev<35)return;prev=now;
+  analyser.getFloatTimeDomainData(buffer);
+  let power=0;for(const x of buffer)power+=x*x;
+  const rms=Math.sqrt(power/buffer.length);
+  $('level').style.width=Math.min(100,rms*650)+'%';
+  if(playing||now<ignoreUntil){$('heard').textContent='—';return}
+  const hz=rms>.006?detect(buffer,ctx.sampleRate):0;
+  if(!hz){
+   candidate=null;if(!quiet)quiet=now;
+   if(now-quiet>110){last=null;$('heard').textContent='—'}return;
+  }
+  quiet=0;
+  const m=69+12*Math.log2(hz/440),n=Math.round(m),cents=Math.round(100*(m-n));
+  $('heard').textContent=note(n)+' · '+(cents>0?'+':'')+cents+' ц.';
+  if(Math.abs(cents)>40){candidate=null;return}
+  if(candidate!==n){candidate=n;since=now;return}
+  if(last!==n&&now-since>=135){last=n;accept(n)}
+ }
+ frame=requestAnimationFrame(loop);
+}
+function off(){
+ micEpoch++;cancelAnimationFrame(frame);source?.disconnect();analyser?.disconnect();
+ if(stream)for(const tr of stream.getTracks())tr.stop();
+ stream=source=analyser=null;resetDetector();$('level').style.width='0';$('heard').textContent='—';
+ $('mic').textContent='Включить микрофон';$('mic').setAttribute('aria-pressed','false');
+ $('micInfo').textContent='Микрофон выключен.';
+}
+$('mic').onclick=async()=>{
+ if(stream){off();return}
+ if(!navigator.mediaDevices?.getUserMedia){$('micInfo').textContent='Микрофон недоступен. Открой страницу по HTTPS или используй кнопки нот.';return}
+ const id=++micEpoch;$('mic').disabled=true;
+ try{
+  await audio();
+  const input=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  if(id!==micEpoch){input.getTracks().forEach(t=>t.stop());return}
+  stream=input;source=ctx.createMediaStreamSource(stream);analyser=ctx.createAnalyser();
+  analyser.fftSize=ctx.sampleRate>128000?8192:4096;buffer=new Float32Array(analyser.fftSize);source.connect(analyser);
+  input.getAudioTracks()[0].onended=()=>{if(stream===input)off()};
+  $('mic').textContent='Выключить микрофон';$('mic').setAttribute('aria-pressed','true');
+  $('micInfo').textContent='Микрофон включён. Во время проигрывания проверка приостановлена. Глуши предыдущую струну.';
+  if(started&&!playing&&!revealed&&index<task.melody.length)status('Сыграй ноту № '+(index+1)+'.');
+  listen();
+ }catch(e){off();$('micInfo').textContent=e.name==='NotAllowedError'?'Нет доступа к микрофону. Разреши его в браузере или выбери ноты ниже.':'Микрофон недоступен. Проверь устройство или выбери ноты ниже.'}
+ finally{$('mic').disabled=false}
+};
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{
+ mode=i;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));newTask();
+});
+$('play').onclick=play;$('next').onclick=newTask;$('again').onclick=reset;
+$('answer').onclick=()=>{stopAudio();revealed=true;draw();status('Ответ открыт. Послушай ещё раз или начни новую фразу.')};
+window.addEventListener('pagehide',()=>{stopAudio();off()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing){stopAudio();draw();status('Воспроизведение остановлено.')}off()}});
+newTask();
+</script>
+</html>
