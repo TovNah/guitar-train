@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Аккордовые ноты на гитаре</title>
+<style>
+:root{color-scheme:dark;--bg:#111418;--panel:#1b2027;--line:#343c46;--muted:#a2abb7;--note:#39eaff;--root:#ffe12e;--ink:#f2f4f6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:1450px;margin:auto;padding:36px 24px}h1{font-size:clamp(24px,4vw,36px);line-height:1.15;letter-spacing:-.04em;margin:0 0 8px}p{margin:0;color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:24px}label{display:block;color:var(--muted);font-size:13px;font-weight:600;margin-bottom:6px}textarea,select,button{font:inherit;color:var(--ink);background:#12171c;border:1px solid #49525e;border-radius:8px}textarea{width:100%;padding:12px;min-height:80px;resize:vertical;font-size:19px;letter-spacing:.02em}textarea:focus,select:focus,button:focus-visible{outline:2px solid #abdfbd;outline-offset:2px}select,button{padding:9px 14px}button{cursor:pointer}button:hover{background:#2c3540}.settings{display:flex;gap:14px;align-items:end;flex-wrap:wrap;margin-top:12px}.clear{margin-left:auto}.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin-top:14px}table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:center;border-right:1px solid #343c46;border-bottom:1px solid #343c46;min-width:50px;height:53px;padding:5px}thead th{height:42px;font-size:13px;color:var(--muted);background:#222831}tbody tr:last-child>*{border-bottom:0}tr>*:last-child{border-right:0}th:first-child,td:first-child{position:sticky;left:0;z-index:1;background:#1c2229;text-align:left;min-width:146px;max-width:200px;padding:10px 12px}thead th:first-child{background:#222831;z-index:2}th.fretmark{color:#f5d49c}td.mark{background:#101c25}td.root-cell{background:#221e10}td.empty{color:#59616b;font-size:12px}td.open{border-right:3px solid #68717b}span.tone{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 5px;border-radius:7px;background:var(--note);color:#070b10;font-weight:800;font-size:14px;white-space:nowrap}span.root{background:var(--root);color:#070b10}span.bass{outline:2px solid #ff58bc;outline-offset:2px}.name{display:block;font-size:17px;font-weight:700;overflow-wrap:anywhere}.formula{font-size:12px;color:var(--muted);font-weight:400;display:block;white-space:normal}.legend{display:flex;align-items:center;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:13px}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--note)}.dot.root{background:var(--root)}.dot.bass{background:#ff58bc}.summary{color:var(--muted);font-size:13px;margin:12px 0 0}.error{color:#ffb4a8;margin-top:12px;overflow-wrap:anywhere}.empty-state{padding:24px;color:var(--muted);text-align:center}.heading-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.heading-row h2{font-size:20px;margin:0}details{margin-top:20px;color:var(--muted);font-size:14px}summary{cursor:pointer}code{color:var(--ink)}@media(max-width:600px){main{padding:24px 12px}.panel{padding:14px}.clear{margin-left:0}th:first-child,td:first-child{min-width:122px}}
+#builder{margin:16px 0;padding:14px;border:1px solid #49525e;border-radius:10px;background:#191f27}
+#builder summary{cursor:pointer;font-weight:600;color:#a9dcbb}
+.builderRow,#steps{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+#builder label{margin:0}#steps button{min-width:50px;padding:8px}
+#steps [aria-pressed=true],#insertChord{background:#a9dcbb;color:#11281d}
+#insertChord:disabled{opacity:.5;cursor:default}
+#preview{flex:1;min-width:180px;overflow-wrap:anywhere}
+#legend button,.seq button,.name{overflow-wrap:anywhere;max-width:100%}
+</style>
+</head>
+<body>
+<main>
+<h1>Аккордовые ноты на гитаре</h1>
+<p>Смотри, какие лады подходят под каждый аккорд.</p>
+<section class="panel">
+<label for="chords">Последовательность аккордов</label>
+<textarea id="chords" spellcheck="false" autocapitalize="off" placeholder="Например: Am F C G"></textarea>
+<div class="settings">
+<div><label for="string">Струна</label><select id="string"><option value="4">1-я — E</option><option value="11" selected>2-я — B</option><option value="7">3-я — G</option><option value="2">4-я — D</option><option value="9">5-я — A</option><option value="4low">6-я — E</option></select></div>
+<div><label for="frets">Диапазон</label><select id="frets"><option value="12" selected>0–12 лад</option><option value="15">0–15 лад</option><option value="22">0–22 лад</option><option value="24">0–24 лад</option></select></div>
+<div><label for="mode">Подписи</label><select id="mode"><option value="notes">Ноты</option><option value="degrees">Ступени</option><option value="both">Ноты и ступени</option></select></div><button class="clear" id="clear" type="button">Очистить</button>
+</div>
+<details id="builder">
+<summary>Собрать свой аккорд</summary>
+<div class="builderRow"><label for="base">Основной тон</label><select id="base"></select><button id="resetSteps">Снять все</button></div>
+<div id="steps"></div>
+<div class="builderRow"><output id="preview" aria-live="polite"></output><button id="insertChord">Добавить в последовательность</button></div>
+</details>
+<p class="summary">Разделяй аккорды пробелом, запятой или новой строкой. Изменения сохраняются в браузере.</p>
+<div id="errors" class="error" role="status" hidden></div>
+</section>
+<section class="panel">
+<div class="heading-row"><h2>Ноты на грифе</h2><div class="legend"><span><i class="dot root"></i>Тоника</span><span><i class="dot"></i>Нота аккорда</span><span><i class="dot bass"></i>Бас slash-аккорда</span></div></div>
+<div id="result" class="table-wrap"></div>
+<p class="summary">0 — открытая струна. Пустая ячейка — нота не входит в аккорд. Названия нот учитывают написание аккорда. Ступени считаются от основного тона аккорда. Например, Am — I, ♭III, V.</p>
+</section>
+<details><summary>Поддерживаемые обозначения</summary><p><code>C, Cm, C5, C6, Cm6, C7, Cmaj7, Cm7, CmMaj7, Cdim, Cdim7, Cm7b5, Caug, Csus2, Csus4, Cadd9, Cmadd9, C9, Cmaj9, Cm9, C11, Cmaj11, Cm11, C13, Cmaj13, Cm13, C7b9, C7#9, C7b5, C7#5, C/E</code>. Можно использовать диезы и бемоли: <code>F#</code>, <code>Bb</code>. Обычный строй EADGBE.</p></details>
+</main>
+<script>
+'use strict';
+const LETTERS=['C','D','E','F','G','A','B'];
+const NATURAL=[0,2,4,5,7,9,11];
+const MOD=n=>((n%12)+12)%12;
+const SHAPES={
+ '':[[1,0],[3,4],[5,7]],m:[[1,0],[3,3],[5,7]],'5':[[1,0],[5,7]],'6':[[1,0],[3,4],[5,7],[6,9]],m6:[[1,0],[3,3],[5,7],[6,9]],
+ '7':[[1,0],[3,4],[5,7],[7,10]],maj7:[[1,0],[3,4],[5,7],[7,11]],m7:[[1,0],[3,3],[5,7],[7,10]],mMaj7:[[1,0],[3,3],[5,7],[7,11]],
+ dim:[[1,0],[3,3],[5,6]],dim7:[[1,0],[3,3],[5,6],[7,9]],m7b5:[[1,0],[3,3],[5,6],[7,10]],aug:[[1,0],[3,4],[5,8]],
+ sus2:[[1,0],[2,2],[5,7]],sus4:[[1,0],[4,5],[5,7]],'7sus4':[[1,0],[4,5],[5,7],[7,10]],'7sus2':[[1,0],[2,2],[5,7],[7,10]],
+ add9:[[1,0],[3,4],[5,7],[9,14]],madd9:[[1,0],[3,3],[5,7],[9,14]],'6/9':[[1,0],[3,4],[5,7],[6,9],[9,14]],
+};
+for(const [prefix,third,seventh] of [['',4,10],['maj',4,11],['m',3,10]]){
+ for(const ext of [9,11,13]){
+  SHAPES[prefix+ext]=[[1,0],[3,third],[5,7],[7,seventh],[9,14],...(ext>=11?[[11,17]]:[]),...(ext>=13?[[13,21]]:[])];
+ }
+}
+for(const [name,degree,offset] of [['7b9',9,13],['7#9',9,15],['7b5',5,6],['7#5',5,8],['7#11',11,18],['7b13',13,20]]){
+ SHAPES[name]=SHAPES['7'].filter(([d])=>d!==degree).concat([[degree,offset]]).sort((a,b)=>a[0]-b[0]);
+}
+const ALIASES={'maj':'','major':'','M':'','min':'m','minor':'m','-':'m','M7':'maj7','Δ7':'maj7','Δ':'maj7','min7':'m7','min6':'m6','-7':'m7','mM7':'mMaj7','mmaj7':'mMaj7','minMaj7':'mMaj7','°':'dim','o':'dim','°7':'dim7','o7':'dim7','ø':'m7b5','ø7':'m7b5','+':'aug','+7':'7#5','aug7':'7#5','sus':'sus4','7sus':'7sus4','M9':'maj9','M11':'maj11','M13':'maj13'};
+function parseNote(raw){
+ const m=/^([A-Ga-g])([#b]{0,2})$/.exec(raw);
+ if(!m)return null;
+ const letter=m[1].toUpperCase(), i=LETTERS.indexOf(letter), accidental=[...m[2]].reduce((sum,c)=>sum+(c==='#'?1:-1),0);
+ return {name:letter+m[2],i,pc:MOD(NATURAL[i]+accidental)};
+}
+function roman(d,interval){
+ const delta=MOD(interval-NATURAL[(d-1)%7]+6)-6;
+ return (delta<0?'♭':'♯').repeat(Math.abs(delta))+['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII'][d];
+}
+function spell(root,degree,interval){
+ const i=(root.i+degree-1)%7, pc=MOD(root.pc+interval);
+ let a=MOD(pc-NATURAL[i]);if(a>6)a-=12;
+ return {pc,degree:roman(degree,interval),name:LETTERS[i]+(a>=0?'#'.repeat(a):'b'.repeat(-a)),root:degree===1};
+}
+function parseChord(raw){
+ if(raw.includes("["))return customChord(raw);
+ const token=raw.replace(/♯/g,'#').replace(/♭/g,'b').replace(/−/g,'-');
+ const m=/^([A-Ga-g][#b]{0,2})(.*)$/.exec(token);
+ if(!m)return null;
+ const root=parseNote(m[1]);let suffix=m[2],bass=null;
+ const slash=/\/([A-Ga-g][#b]{0,2})$/.exec(suffix);
+ if(slash){bass=parseNote(slash[1]);suffix=suffix.slice(0,slash.index);}
+ suffix=Object.hasOwn(ALIASES,suffix)?ALIASES[suffix]:suffix;
+ if(!Object.hasOwn(SHAPES,suffix))return null;
+ const tones=SHAPES[suffix].map(([d,n])=>spell(root,d,n));
+ if(bass){const found=tones.find(t=>t.pc===bass.pc);if(found)found.bass=true;else tones.push({...bass,degree:roman((bass.i-root.i+7)%7+1,bass.pc-root.pc),bass:true,root:false});}
+ return {name:raw,tones};
+}
+const stepNames='I ♭II II ♯II ♭III III IV ♯IV ♭V V ♯V ♭VI VI ♭♭VII ♭VII VII ♭IX IX ♯IX XI ♯XI ♭XIII XIII'.split(' ');
+const stepOffsets=[0,1,2,3,3,4,5,6,6,7,8,8,9,9,10,11,13,14,15,17,18,20,21];
+function customChord(token){
+ const match=/^([A-Ga-g])([#b♯♭]?)\[([^\]]+)\]$/.exec(token);
+ if(!match)return null;
+ const letter='CDEFGAB'.indexOf(match[1].toUpperCase());
+ const natural=[0,2,4,5,7,9,11];
+ const root=(natural[letter]+(['b','♭'].includes(match[2])?-1:match[2]?1:0)+12)%12;
+ const tones=[];
+ for(const degree of match[3].split('.')){
+  const index=stepNames.indexOf(degree);
+  if(index<0)return null;
+  const pc=(root+stepOffsets[index])%12;
+  const same=tones.find(t=>t.pc===pc);
+  if(same){same.degree+='/'+degree;continue}
+  const d='I II III IV V VI VII VIII IX X XI XII XIII'.split(' ').indexOf(degree.replace(/[♯♭]/g,''));
+  const i=(letter+d)%7, a=(pc-natural[i]+18)%12-6;
+  const name='CDEFGAB'[i]+(a<0?'b':'#').repeat(Math.abs(a));
+  tones.push({pc,degree,name,root:pc===root});
+ }
+ return {name:token,root,tones};
+}
+const $=id=>document.getElementById(id);
+const input=$('chords'), string=$('string'), frets=$('frets'), result=$('result'), errors=$('errors');
+const KEY='chord-notes-v1';
+function load(){
+ try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&typeof saved.chords==='string'){input.value=saved.chords;if(['notes','degrees','both'].includes(saved.mode))$('mode').value=saved.mode;if([...string.options].some(o=>o.value===saved.string))string.value=saved.string;if([...frets.options].some(o=>o.value===saved.frets))frets.value=saved.frets;return;}}catch{}
+ input.value='Am F C G';
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({chords:input.value,mode:$('mode').value,string:string.value,frets:frets.value}));}catch{}}
+function el(tag,klass,content){const e=document.createElement(tag);if(klass)e.className=klass;if(content!==undefined)e.textContent=content;return e;}
+function caption(name,degree){
+ const mode=$('mode').value;
+ return mode==='notes'?name:mode==='degrees'?degree:name+' '+degree;
+}
+$('mode').addEventListener('change',render);
+function render(){
+ save();
+ const tokens=input.value.trim().split(/[\s,;|]+/).filter(Boolean);
+ const chords=[],invalid=[];
+ for(const raw of tokens){const chord=parseChord(raw);if(chord)chords.push(chord);else invalid.push(raw);}
+ errors.hidden=invalid.length===0;errors.textContent=invalid.length?'Не распознаны: '+invalid.join(', '):'';
+ result.replaceChildren();
+ if(!chords.length){result.append(el('div','empty-state','Введи аккорды в поле выше.'));return;}
+ const max=Number(frets.value), open=parseInt(string.value,10);
+ const table=el('table');const head=el('thead'),hr=el('tr');
+ hr.append(el('th','','Аккорд / лад'));
+ for(let i=0;i<=max;i++){const th=el('th',[3,5,7,9,12,15,17,19,21,24].includes(i)?'fretmark':'',String(i));hr.append(th);}
+ head.append(hr);table.append(head);
+ const body=el('tbody');
+ for(const chord of chords){
+  const tr=el('tr'), title=el('th');title.scope='row';title.append(el('span','name',chord.name),el('span','formula',chord.tones.map(t=>caption(t.name,t.degree)).join(' · ')));tr.append(title);
+  for(let f=0;f<=max;f++){
+   const tone=chord.tones.find(t=>t.pc===MOD(open+f));
+   const td=el('td',[(f===0?'open':''),(tone?(tone.root?'root-cell':'mark'):'empty')].filter(Boolean).join(' '));
+   if(tone){const span=el('span','tone'+(tone.root?' root':'')+(tone.bass?' bass':''),caption(tone.name,tone.degree));span.title=chord.name+' — '+tone.name+' ('+tone.degree+'), лад '+f;td.append(span);}
+   else td.textContent='·';
+   tr.append(td);
+  }
+  body.append(tr);
+ }
+ table.append(body);result.append(table);
+}
+input.addEventListener('input',render);string.addEventListener('change',render);frets.addEventListener('change',render);
+$('clear').addEventListener('click',()=>{input.value='';render();input.focus();});
+load();render();
+
+function initBuilder(){
+ const chosen=new Set(['I','III','V']);
+ for(const note of 'C C# Db D D# Eb E F F# Gb G G# Ab A A# Bb B'.split(' '))$('base').append(el('option','',note));
+ const buttons=stepNames.map(step=>{
+  const b=el('button','',step);
+  b.onclick=()=>{if(chosen.has(step))chosen.delete(step);else chosen.add(step);refresh()};
+  $('steps').append(b);return b;
+ });
+ function refresh(){
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(chosen.has(stepNames[i]))));
+  const token=$('base').value+'['+stepNames.filter(s=>chosen.has(s)).join('.')+']';
+  const c=customChord(token);
+  $('preview').textContent=c?c.tones.map(t=>t.name+' ('+t.degree+')').join(' · '):'Выбери хотя бы одну ступень';
+  $('insertChord').disabled=!c;
+  $('insertChord').onclick=()=>{
+   if(!c)return;
+   const field=$('chords');
+   field.value=(field.value.trim()+' '+token).trim();
+   field.scrollLeft=field.scrollWidth;field.scrollTop=field.scrollHeight;
+   render();
+  };
+ }
+ $('base').onchange=refresh;
+ $('resetSteps').onclick=()=>{chosen.clear();refresh()};
+ refresh();
+}
+initBuilder();
+</script>
+</body>
+</html>
