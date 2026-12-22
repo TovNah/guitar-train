@@ -24,19 +24,19 @@
 #boxButtons button{border-bottom:5px solid var(--box);padding:7px 12px}
 #board td.scaleTone .note{box-shadow:0 0 0 2px #090e14,0 0 0 4px white}#board td.scale:before{opacity:.23}
 .scaleDot{display:inline-block;position:relative;width:11px;height:11px;background:white;border-radius:50%;box-shadow:0 0 0 2px #10141b}
-#caged{margin:12px 0}#cgPanel{padding:10px 0}
+#caged{margin:12px 0}#cgPanel{padding:10px 0 0}
 #cgToggle[aria-pressed=true]{background:#285340;border-color:white}
 #cgButtons button{border-bottom:5px solid var(--stripe)}
 #cgButtons [aria-pressed=true]{box-shadow:inset 0 0 0 1px white}
-#board.cagedView td{height:86px;padding-bottom:20px;min-width:70px;padding-inline:14px}
-#board.cagedView td:before{top:38%}
-.cgTag{position:absolute;bottom:14px;left:0;right:0;display:flex;justify-content:center;gap:2px}
-.cgTag b{border-radius:4px;padding:0 6px;font-size:12px;color:#080e14;line-height:17px}
+
+
+
+
 #neck{position:relative;min-width:100%;width:max-content}
 #outlines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
-#board.cagedView .note{z-index:3}
+#board.cagedView .note{z-index:3;box-shadow:0 0 0 1px #05080c}
 #board.cagedView .string{z-index:4}
-#board.cagedView .cgTag{z-index:3}
+
 </style>
 </head>
 <body><main>
@@ -257,7 +257,7 @@ function prepareCaged(tuning,limit){
   b.setAttribute('aria-pressed',String(cgForm===j));
   b.onclick=()=>{cgForm=j;render()};buttons.append(b);
  }
- $('cgHint').textContent='Выбери аккорд выше. Цвет контура и буква под нотой — форма, числа на кнопках — лады. * Видна часть позиции. '+(triad?'Показаны варианты аппликатур трезвучия.':'Для этого состава показаны все аккордовые ноты в каждой позиции. Выбери удобные для игры ноты.');
+ $('cgHint').textContent='Выбери аккорд выше. Цвет контура соответствует кнопке формы. Наведи курсор на ноту, чтобы увидеть буквы форм. Числа на кнопках — лады. * Видна часть позиции. '+(triad?'Показаны варианты аппликатур трезвучия.':'Для этого состава показаны все аккордовые ноты в каждой позиции. Выбери удобные для игры ноты.');
  return {rows,outlines};
 }
 $('cgToggle').onclick=()=>{cgOn=!cgOn;if(cgOn)pentOn=false;render()};
@@ -275,10 +275,10 @@ function drawOutlines(){
    const cell=rows[i].cells[f+1];
    const r=cell.querySelector('.note').getBoundingClientRect();
    const center=(r.left+r.right)/2-origin.left;
-   const half=Math.max(19,r.width/2)+6+lane*2.5;
-   const y=cell.getBoundingClientRect().top-origin.top;
+   const half=r.width/2+2+lane*1.6;
+   const y=(r.top+r.bottom)/2-origin.top,dy=r.height/2+2+lane*1.35;
    for(const x of [center-half,center+half])
-    corners.push([x,y+10-lane*2.5],[x,y+76+lane*2.5]);
+    corners.push([x,y-dy],[x,y+dy]);
   }
   // Wrap each occurrence separately, keeping all note labels inside.
   corners.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
@@ -297,7 +297,7 @@ function drawOutlines(){
   }
   const pts=chain(corners).concat(chain(corners.reverse()));
   const toward=(p,q)=>{
-   const dx=q[0]-p[0],dy=q[1]-p[1],t=Math.min(.45,18/Math.hypot(dx,dy));
+   const dx=q[0]-p[0],dy=q[1]-p[1],t=Math.min(.45,13/Math.hypot(dx,dy));
    return [p[0]+dx*t,p[1]+dy*t];
   };
   const d=pts.map((p,j)=>{
@@ -306,7 +306,7 @@ function drawOutlines(){
   }).join(' ')+'Z';
   const path=document.createElementNS('http://www.w3.org/2000/svg','path');
   path.setAttribute('d',d);path.setAttribute('fill','none');
-  path.setAttribute('stroke',cgColors[index]);path.setAttribute('stroke-width','2.5');
+  path.setAttribute('stroke',cgColors[index]);path.setAttribute('stroke-width','2');
   svg.append(path);
  }
 }
@@ -327,9 +327,7 @@ function render(){
  }
  n.style.background=hits.length===1?hits[0].color:'linear-gradient(90deg,'+hits.map((c,j)=>c.color+' '+(j*100/hits.length)+'% '+((j+1)*100/hits.length)+'%').join(',')+')';n.title=names[note]+': '+hits.map(c=>c.label+' — '+degree(c,note)).join(', ');td.append(n);
  if(tags.length){
-  const tag=el('span','cgTag');
-  for(const j of tags){const badge=el('b','',forms[j][0]);badge.style.background=cgColors[j];tag.append(badge)}
-  td.append(tag);
+
   n.title+=' · CAGED '+tags.map(j=>forms[j][0]).join('/');
  }
  }if(boxes)paintBox(td,boxes[i][f%12],note,hits.length);tr.append(td)}body.append(tr)});table.append(body);
